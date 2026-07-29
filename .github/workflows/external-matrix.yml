@@ -16,7 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  matrix:
+  immutable-matrix:
+    if: ${{ inputs.target == 'immutable' }}
     strategy:
       fail-fast: false
       matrix:
@@ -34,8 +35,9 @@ jobs:
 
       - name: Run immutable corrective ref
         id: immutable
-        if: ${{ inputs.target == 'immutable' }}
         uses: hardmodelabs/fettl-action@v0.19.23-action.1
+        env:
+          FETTL_ENTITLEMENT_JSON: ${{ secrets.FETTL_ENTITLEMENT_JSON }}
         with:
           version: 0.19.23
           path: samples
@@ -47,11 +49,36 @@ jobs:
           upload-artifact: true
           summary: true
           annotations: false
+
+      - name: Assert immutable terminal outcome
+        env:
+          IMMUTABLE_OUTCOME: ${{ steps.immutable.outputs.terminal-outcome }}
+        run: |
+          set -eu
+          test "$IMMUTABLE_OUTCOME" = "pass"
+
+  alias-matrix:
+    if: ${{ inputs.target == 'alias' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-15-intel
+          - macos-15
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Check out harness
+        uses: actions/checkout@v4
 
       - name: Run moving v0 alias
         id: alias
-        if: ${{ inputs.target == 'alias' }}
         uses: hardmodelabs/fettl-action@v0
+        env:
+          FETTL_ENTITLEMENT_JSON: ${{ secrets.FETTL_ENTITLEMENT_JSON }}
         with:
           version: 0.19.23
           path: samples
@@ -64,22 +91,9 @@ jobs:
           summary: true
           annotations: false
 
-      - name: Assert selected terminal outcome
+      - name: Assert alias terminal outcome
         env:
-          TARGET: ${{ inputs.target }}
-          IMMUTABLE_OUTCOME: ${{ steps.immutable.outputs.terminal-outcome }}
           ALIAS_OUTCOME: ${{ steps.alias.outputs.terminal-outcome }}
         run: |
           set -eu
-          case "$TARGET" in
-            immutable)
-              test "$IMMUTABLE_OUTCOME" = "pass"
-              ;;
-            alias)
-              test "$ALIAS_OUTCOME" = "pass"
-              ;;
-            *)
-              echo "unexpected target: $TARGET" >&2
-              exit 1
-              ;;
-          esac
+          test "$ALIAS_OUTCOME" = "pass"
