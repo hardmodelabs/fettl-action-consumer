@@ -16,7 +16,7 @@ pull request, or schedule triggers.
 Targets:
 
 - `immutable` — runs
-  `hardmodelabs/fettl-action@v0.19.23-action.1`
+  `hardmodelabs/fettl-action@v0.19.26`
 - `alias` — runs `hardmodelabs/fettl-action@v0` only after `v0` exists
 
 This repository must remain source-free. It is not a mirror of the private
