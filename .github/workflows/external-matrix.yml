@@ -1,0 +1,99 @@
+name: external-matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which public Action reference to prove externally
+        type: choice
+        required: true
+        default: immutable
+        options:
+          - immutable
+          - alias
+
+permissions:
+  contents: read
+
+jobs:
+  immutable-matrix:
+    if: ${{ inputs.target == 'immutable' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-15-intel
+          - macos-15
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Check out harness
+        uses: actions/checkout@v4
+
+      - name: Run immutable corrective ref
+        id: immutable
+        uses: hardmodelabs/fettl-action@v0.19.23-action.1
+        env:
+          FETTL_ENTITLEMENT_JSON: ${{ secrets.FETTL_ENTITLEMENT_JSON }}
+        with:
+          version: 0.19.23
+          path: samples
+          scan-mode: full
+          baseline-mode: full
+          fail-on: none
+          warn-only: false
+          upload-sarif: false
+          upload-artifact: true
+          summary: true
+          annotations: false
+
+      - name: Assert immutable terminal outcome
+        env:
+          IMMUTABLE_OUTCOME: ${{ steps.immutable.outputs.terminal-outcome }}
+        run: |
+          set -eu
+          test "$IMMUTABLE_OUTCOME" = "pass"
+
+  alias-matrix:
+    if: ${{ inputs.target == 'alias' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-15-intel
+          - macos-15
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Check out harness
+        uses: actions/checkout@v4
+
+      - name: Run moving v0 alias
+        id: alias
+        uses: hardmodelabs/fettl-action@v0
+        env:
+          FETTL_ENTITLEMENT_JSON: ${{ secrets.FETTL_ENTITLEMENT_JSON }}
+        with:
+          version: 0.19.23
+          path: samples
+          scan-mode: full
+          baseline-mode: full
+          fail-on: none
+          warn-only: false
+          upload-sarif: false
+          upload-artifact: true
+          summary: true
+          annotations: false
+
+      - name: Assert alias terminal outcome
+        env:
+          ALIAS_OUTCOME: ${{ steps.alias.outputs.terminal-outcome }}
+        run: |
+          set -eu
+          test "$ALIAS_OUTCOME" = "pass"
