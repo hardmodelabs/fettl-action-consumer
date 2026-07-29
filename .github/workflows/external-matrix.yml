@@ -35,11 +35,11 @@ jobs:
 
       - name: Run immutable corrective ref
         id: immutable
-        uses: hardmodelabs/fettl-action@v0.19.23-action.1
+        uses: hardmodelabs/fettl-action@v0.19.26
         env:
           FETTL_ENTITLEMENT_JSON: ${{ secrets.FETTL_ENTITLEMENT_JSON }}
         with:
-          version: 0.19.23
+          version: 0.19.26
           path: samples
           scan-mode: full
           baseline-mode: full
@@ -80,7 +80,7 @@ jobs:
         env:
           FETTL_ENTITLEMENT_JSON: ${{ secrets.FETTL_ENTITLEMENT_JSON }}
         with:
-          version: 0.19.23
+          version: 0.19.26
           path: samples
           scan-mode: full
           baseline-mode: full
